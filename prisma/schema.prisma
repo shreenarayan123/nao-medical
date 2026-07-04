@@ -1,0 +1,48 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @db.VarChar(100)
+  email     String   @unique @db.VarChar(255)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  documents Document[]
+  shares    DocumentShare[]
+
+  @@map("users")
+}
+
+model Document {
+  id        String   @id @default(uuid()) @db.Uuid
+  title     String   @default("Untitled Document") @db.VarChar(500)
+  content   Json?
+  ownerId   String   @map("owner_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  owner  User            @relation(fields: [ownerId], references: [id])
+  shares DocumentShare[]
+
+  @@map("documents")
+}
+
+model DocumentShare {
+  id         String   @id @default(uuid()) @db.Uuid
+  documentId String   @map("document_id") @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  permission String   @default("viewer") @db.VarChar(20)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id])
+
+  @@unique([documentId, userId])
+  @@map("document_shares")
+}
